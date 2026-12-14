@@ -1,0 +1,254 @@
+{
+  "name": "Smart Job Hunter",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -976,
+        -224
+      ],
+      "id": "c02dd7ca-ee59-4a69-bf35-e6b6c003be00",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://remotive.com/api/remote-jobs",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -768,
+        -224
+      ],
+      "id": "64d66fe5-67f7-4305-b8a1-6cd6e2ccb73c",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const keywords = [\n  \"software engineer\",\n  \"software developer\",\n  \"java\",\n  \"backend\",\n  \"back-end\",\n  \"full stack\",\n  \"fullstack\",\n  \"web developer\",\n  \"application developer\",\n  \"spring\",\n  \"quarkus\",\n  \"developer\"\n];\n\nconst jobs = $input.first().json.jobs;\n\nreturn jobs\n.filter(job => {\n  const title = (job.title || \"\").toLowerCase();\n\n  return keywords.some(keyword =>\n    title.includes(keyword)\n  );\n})\n.map(job => ({\n  json: {\n    title: job.title,\n    company: job.company_name,\n    location: job.candidate_required_location,\n    category: job.category,\n    url: job.url\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -624,
+        -176
+      ],
+      "id": "2bdb396a-dac0-45db-b5b4-66dbeb4bb05b",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Jobs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -416,
+        -80
+      ],
+      "id": "57b17898-4af8-4bb6-a16d-813a81453c02",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "tNtnjsf0zjFb7Ihc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst lines = items.map(item => {\n  const j = item.json;\n  return `• ${j.title} @ ${j.company} (${j.location})\\n  ${j.url}`;\n}).join(\"\\n\\n\");\n\nreturn [{\n  json: {\n    summary: lines,\n    count: items.length\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        -64
+      ],
+      "id": "d7864220-8ed8-4a45-93ae-933203f593cb",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "={{ $json.title }} - {{ $json.company }}",
+        "message": "=<h2>Nouvelle offre trouvée 🎯</h2> <p><b>Poste :</b> {{ $json.title }}</p> <p><b>Entreprise :</b> {{ $json.company }}</p> <p><b>Localisation :</b> {{ $json.location }}</p> <p><b>Catégorie :</b> {{ $json.category }}</p> <p><a href=\"{{ $json.url }}\">👉 Voir l'offre</a></p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -16,
+        -64
+      ],
+      "id": "aa64fa5a-511c-4c37-a17c-31c13da65686",
+      "name": "Send a message",
+      "webhookId": "b5adada7-6001-4041-bfc6-a74bedb0b137",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B8697mhCQ3e1FTFo",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e6fa9d71-0b36-41bd-b9fd-cd017927f6d6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a96226dfff9ed072c6cc361cdd10ded7ec8fe98947e179a766cd496865308b88"
+  },
+  "id": "ngB6idviow78A4Ye",
+  "tags": []
+}
