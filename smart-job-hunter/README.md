@@ -10,8 +10,8 @@ Workflow [n8n](https://n8n.io) qui récupère chaque matin les offres d'emploi �
 2. **HTTP Request** : récupère les offres depuis l'API publique de Remotive.
 3. **Code in JavaScript** : filtre les offres dont le titre contient un des mots-clés (`java`, `backend`, `full stack`, `spring`, `quarkus`, `developer`...).
 4. **Append row in sheet** : ajoute les offres retenues dans un Google Sheet.
-5. **Code in JavaScript1** : regroupe les offres dans un résumé.
-6. **Send a message** : envoie l'email via Gmail.
+5. **Code in JavaScript1** : regroupe toutes les offres dans un seul résumé.
+6. **Send a message** : envoie l'email récapitulatif via Gmail.
 
 ## Installation
 

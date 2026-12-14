@@ -36,7 +36,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const keywords = [\n  \"software engineer\",\n  \"software developer\",\n  \"java\",\n  \"backend\",\n  \"back-end\",\n  \"full stack\",\n  \"fullstack\",\n  \"web developer\",\n  \"application developer\",\n  \"spring\",\n  \"quarkus\",\n  \"developer\"\n];\n\nconst jobs = $input.first().json.jobs;\n\nreturn jobs\n.filter(job => {\n  const title = (job.title || \"\").toLowerCase();\n\n  return keywords.some(keyword =>\n    title.includes(keyword)\n  );\n})\n.map(job => ({\n  json: {\n    title: job.title,\n    company: job.company_name,\n    location: job.candidate_required_location,\n    category: job.category,\n    url: job.url\n  }\n}));"
+        "jsCode": "const keywords = [\n  \"software engineer\",\n  \"software developer\",\n  \"java\",\n  \"backend\",\n  \"back-end\",\n  \"full stack\",\n  \"fullstack\",\n  \"web developer\",\n  \"application developer\",\n  \"spring\",\n  \"quarkus\",\n  \"developer\"\n];\n\nconst jobs = $input.first().json.jobs;\n\nreturn jobs\n.filter(job => {\n  const title = (job.title || \"\").toLowerCase();\n\n  return keywords.some(keyword =>\n    title.includes(keyword)\n  );\n})\n.map(job => ({\n  json: {\n    title: job.title,\n    company: job.company_name,\n    location: job.candidate_required_location,\n    category: job.category,\n    url: job.url,\n    date: job.publication_date\n  }\n}));"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -146,7 +146,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const items = $input.all();\n\nconst lines = items.map(item => {\n  const j = item.json;\n  return `• ${j.title} @ ${j.company} (${j.location})\\n  ${j.url}`;\n}).join(\"\\n\\n\");\n\nreturn [{\n  json: {\n    summary: lines,\n    count: items.length\n  }\n}];"
+        "jsCode": "const items = $input.all();\n\nconst escapeHtml = value => String(value ?? \"\")\n  .replace(/&/g, \"&amp;\")\n  .replace(/</g, \"&lt;\")\n  .replace(/>/g, \"&gt;\")\n  .replace(/\"/g, \"&quot;\");\n\nconst lines = items.map(item => {\n  const j = item.json;\n  return `<li><p><b>${escapeHtml(j.title)}</b> @ ${escapeHtml(j.company)}<br>` +\n    `Localisation : ${escapeHtml(j.location)}<br>` +\n    `Catégorie : ${escapeHtml(j.category)}<br>` +\n    `<a href=\"${escapeHtml(j.url)}\">👉 Voir l'offre</a></p></li>`;\n}).join(\"\");\n\nreturn [{\n  json: {\n    summary: `<ul>${lines}</ul>`,\n    count: items.length\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -160,8 +160,8 @@
     {
       "parameters": {
         "sendTo": "your-email@example.com",
-        "subject": "={{ $json.title }} - {{ $json.company }}",
-        "message": "=<h2>Nouvelle offre trouvée 🎯</h2> <p><b>Poste :</b> {{ $json.title }}</p> <p><b>Entreprise :</b> {{ $json.company }}</p> <p><b>Localisation :</b> {{ $json.location }}</p> <p><b>Catégorie :</b> {{ $json.category }}</p> <p><a href=\"{{ $json.url }}\">👉 Voir l'offre</a></p>",
+        "subject": "=Smart Job Hunter - {{ $json.count }} offre(s) trouvée(s)",
+        "message": "=<h2>Offres trouvées 🎯 ({{ $json.count }})</h2> {{ $json.summary }}",
         "options": {}
       },
       "type": "n8n-nodes-base.gmail",
